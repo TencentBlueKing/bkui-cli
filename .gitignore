@@ -12,3 +12,4 @@ dist/
 v3logs
 
 pre-*-bkcodeai
+cache/

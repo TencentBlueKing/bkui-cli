@@ -23,13 +23,95 @@
  * CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
  * IN THE SOFTWARE.
  */
-import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import {
+  createTypeScriptImportResolver,
+  defaultExtensions,
+} from 'eslint-import-resolver-typescript';
 import importPlugin, { createNodeResolver } from 'eslint-plugin-import-x';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
+
+// 按被校验文件所在目录向上查找最近的 tsconfig.json / jsconfig.json，
+// 避免在 monorepo 根目录运行 ESLint 或打开 IDE 时找不到子包的 tsconfig 配置
+function createAutoTsconfigResolver(options = {}) {
+  const tsconfigCache = new Map();
+  const resolverCache = new Map();
+
+  function findNearestConfig(startDir) {
+    if (tsconfigCache.has(startDir)) {
+      return tsconfigCache.get(startDir);
+    }
+
+    const visited = [];
+    let dir = startDir;
+    let found = '';
+
+    while (dir) {
+      if (tsconfigCache.has(dir)) {
+        found = tsconfigCache.get(dir);
+        break;
+      }
+
+      visited.push(dir);
+
+      for (const name of ['tsconfig.json', 'jsconfig.json']) {
+        const candidate = path.join(dir, name);
+        try {
+          if (fs.statSync(candidate).isFile()) {
+            found = candidate;
+            break;
+          }
+        } catch {
+          // 忽略不存在或无法访问的文件
+        }
+      }
+
+      if (found) {
+        break;
+      }
+
+      const parent = path.dirname(dir);
+      if (parent === dir) {
+        break;
+      }
+      dir = parent;
+    }
+
+    for (const d of visited) {
+      tsconfigCache.set(d, found);
+    }
+
+    return found;
+  }
+
+  function getResolver(tsconfigPath) {
+    let resolver = resolverCache.get(tsconfigPath);
+    if (!resolver) {
+      resolver = createTypeScriptImportResolver({
+        ...options,
+        ...(tsconfigPath ? { project: tsconfigPath } : {}),
+      });
+      resolverCache.set(tsconfigPath, resolver);
+    }
+    return resolver;
+  }
+
+  return {
+    interfaceVersion: 3,
+    name: 'eslint-import-resolver-typescript-auto',
+    resolve(source, file) {
+      const tsconfigPath = file
+        ? findNearestConfig(path.dirname(path.resolve(file)))
+        : '';
+      return getResolver(tsconfigPath).resolve(source, file);
+    },
+  };
+}
 
 const stylisticRules = {
   '@stylistic/function-call-spacing': ['error', 'never'], // 函数调用括号前空格
@@ -306,12 +388,12 @@ export default [
     },
     settings: {
       'import-x/resolver-next': [
+        createAutoTsconfigResolver({
+          alwaysTryTypes: true,
+          extensions: [...defaultExtensions, '.vue'],
+        }),
         createNodeResolver({
           extensions: ['.js', '.jsx', '.ts', '.tsx', '.vue', '.json'],
-        }),
-        createTypeScriptImportResolver({
-          alwaysTryTypes: true,
-          project: './tsconfig.json', // 指定 tsconfig 路径
         }),
       ],
     },
