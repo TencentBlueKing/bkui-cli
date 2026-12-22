@@ -24,18 +24,14 @@
 * IN THE SOFTWARE.
 */
 
+import Config from 'webpack-chain';
+
+import { getVueVersion } from '../../../../lib/util';
 import type {
   IContext,
 } from '../../../../types/type';
-import Config from 'webpack-chain';
-import { getVueVersion } from '../../../../lib/util';
-
-import {
-  genThreadLoader,
-} from '../../../../lib/use-loader';
 
 export default (config: Config, context: IContext) => {
-  // const vueLoader = require('vue-loader');
   const vueVersion = getVueVersion();
   // vue rule
   const vueRule = config.module
@@ -44,7 +40,7 @@ export default (config: Config, context: IContext) => {
 
   if (vueVersion === 2) {
     // vue-loader v15
-    genThreadLoader(vueRule, context.options)
+    vueRule
       .use('vue-loader')
       .loader(require.resolve('vue-loader-bk'))
       .options({
@@ -52,7 +48,7 @@ export default (config: Config, context: IContext) => {
       });
   } else if (vueVersion === 3) {
     // vue-loader v15+
-    genThreadLoader(vueRule, context.options)
+    vueRule
       .use('vue-loader')
       .loader(require.resolve('vue-loader'))
       .options({

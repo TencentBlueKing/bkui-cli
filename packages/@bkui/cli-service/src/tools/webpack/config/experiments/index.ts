@@ -25,12 +25,28 @@
 */
 
 import type {
-  IContext,
-} from '../../../../types/type';
-import Config from 'webpack-chain';
-import type {
   Configuration,
 } from 'webpack';
+import Config from 'webpack-chain';
+
+import type {
+  IContext,
+} from '../../../../types/type';
+
+type ThreadsOption = NonNullable<Configuration['experiments']>['threads'];
+
+const resolveThreadsOption = (parallel: IContext['options']['parallel']): ThreadsOption => {
+  if (parallel === true) {
+    return true;
+  }
+  if (typeof parallel === 'number' && Number.isFinite(parallel)) {
+    const max = Math.floor(parallel);
+    if (max > 0) {
+      return { max };
+    }
+  }
+  return undefined;
+};
 
 // experiments
 export default (config: Config, context: IContext) => {
@@ -49,9 +65,10 @@ export default (config: Config, context: IContext) => {
     };
   }
 
-  // 构建esm
-  if (context.options.libraryTarget === 'module') {
-    experiments.outputModule = true;
+  // webpack 5.114+ 内置 worker_threads 并行支持
+  const threads = resolveThreadsOption(context.options.parallel);
+  if (threads !== undefined) {
+    experiments.threads = threads;
   }
 
   config.set(

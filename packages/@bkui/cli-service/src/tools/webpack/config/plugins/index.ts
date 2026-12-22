@@ -24,22 +24,24 @@
 * IN THE SOFTWARE.
 */
 
+import Config from 'webpack-chain';
+
 import type {
   IContext,
 } from '../../../../types/type';
-import Config from 'webpack-chain';
 
-import loadHtmlWebpackPlugin from './html';
-import loadTypescript from './typescript';
+import loadBundleAnalyzer from './bundle-analyzer';
+import loadCaseSensitivePath from './case-sensitive-path';
+import loadCopy from './copy';
 import loadCss from './css';
 import loadDefine from './define';
-import loadCaseSensitivePath from './case-sensitive-path';
-import loadVue from './vue';
-import loadProgress from './progress';
-import loadCopy from './copy';
-import loadBundleAnalyzer from './bundle-analyzer';
-import loadReplaceStaticUrl from './replace-static-url-plugin';
+import loadHtmlWebpackPlugin from './html';
 import loadLimitChunkCount from './limit-chunk-count-plugin';
+import loadLoaderThreads from './loader-threads';
+import loadProgress from './progress';
+import loadReplaceStaticUrl from './replace-static-url-plugin';
+import loadTypescript from './typescript';
+import loadVue from './vue';
 
 // 加载插件
 export default (config: Config, context: IContext) => {
@@ -49,6 +51,7 @@ export default (config: Config, context: IContext) => {
   loadDefine(config, context);
   loadCaseSensitivePath(config, context);
   loadVue(config, context);
+  loadLoaderThreads(config);
   loadProgress(config, context);
   loadCopy(config, context);
   loadBundleAnalyzer(config, context);

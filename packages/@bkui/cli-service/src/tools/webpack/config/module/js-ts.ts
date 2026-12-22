@@ -24,21 +24,24 @@
 * IN THE SOFTWARE.
 */
 
-import type {
-  IContext,
-} from '../../../../types/type';
 import Config from 'webpack-chain';
 
 import {
-  loaderChain,
   excludeNodeModules,
-  genThreadLoader,
-  genSwcLoader,
   genBabelLoader,
+  genSwcLoader,
   genTsLoader,
+  loaderChain,
+  type RuleTransformer,
 } from '../../../../lib/use-loader';
+import type {
+  IContext,
+} from '../../../../types/type';
 
-// 处理 js ts tsx
+export const JSX_RULE_TEST = /\.m?jsx$/;
+export const TSX_RULE_TEST = /\.m?tsx$/;
+
+// 处理 js ts jsx tsx
 export default (config: Config, context: IContext) => {
   const jsRule = config.module
     .rule('js')
@@ -48,77 +51,47 @@ export default (config: Config, context: IContext) => {
     .test(/\.m?ts$/);
   const jsxRule = config.module
     .rule('jsx')
-    .test(/\.m?jsx$/);
+    .test(JSX_RULE_TEST);
   const tsxRule = config.module
     .rule('tsx')
-    .test(/\.m?tsx$/);
+    .test(TSX_RULE_TEST);
 
-  const commonLoaders: any[] = [
-    {
-      loaderFn: genThreadLoader,
-      options: context.options,
-    },
-  ];
-
-  // 是否解析 node_module
-  if (!context.options.parseNodeModules) {
-    commonLoaders.unshift(excludeNodeModules);
-  }
+  // 是否解析 node_modules
+  const commonLoaders: RuleTransformer[] = context.options.parseNodeModules
+    ? []
+    : [excludeNodeModules];
 
   // js loader
-  loaderChain(
-    jsRule,
-    [
-      ...commonLoaders,
-      {
-        loaderFn: genSwcLoader,
-        options: {
-          workDir: context.workDir,
-        },
-      },
-    ],
-  );
+  loaderChain(jsRule, [
+    ...commonLoaders,
+    genSwcLoader({ workDir: context.workDir }),
+  ]);
 
   // jsx loader
-  loaderChain(
-    jsxRule,
-    [
-      ...commonLoaders,
-      genBabelLoader,
-    ],
-  );
+  loaderChain(jsxRule, [
+    ...commonLoaders,
+    genBabelLoader,
+  ]);
 
   // ts loader
-  loaderChain(
-    tsRule,
-    [
-      ...commonLoaders,
-      {
-        loaderFn: genSwcLoader,
-        options: {
-          workDir: context.workDir,
-          jsc: {
-            parser: {
-              syntax: 'typescript',
-            },
-          },
+  loaderChain(tsRule, [
+    ...commonLoaders,
+    genSwcLoader({
+      workDir: context.workDir,
+      jsc: {
+        parser: {
+          syntax: 'typescript',
         },
       },
-    ],
-  );
+    }),
+  ]);
 
   // tsx loader
-  loaderChain(
-    tsxRule,
-    [
-      ...commonLoaders,
-      genBabelLoader,
-      {
-        loaderFn: genTsLoader,
-        options: {
-          appendTsxSuffixTo: ['\\.vue$'],
-        },
-      },
-    ],
-  );
+  loaderChain(tsxRule, [
+    ...commonLoaders,
+    genBabelLoader,
+    genTsLoader({
+      appendTsxSuffixTo: ['\\.vue$'],
+    }),
+  ]);
 };
