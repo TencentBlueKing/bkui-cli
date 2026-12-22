@@ -24,13 +24,13 @@
 * IN THE SOFTWARE.
 */
 
+import Config from 'webpack-chain';
+
+import { TARGET_TYPE } from '../../../../lib/constant';
+import { getAbsolutePath, getAssetPath } from '../../../../lib/util';
 import type {
   IContext,
 } from '../../../../types/type';
-import Config from 'webpack-chain';
-
-import { getAbsolutePath, getAssetPath } from '../../../../lib/util';
-import { TARGET_TYPE } from '../../../../lib/constant';
 
 export default (config: Config, context: IContext) => {
   // 公共数据
@@ -41,7 +41,7 @@ export default (config: Config, context: IContext) => {
   if (context.options.target === TARGET_TYPE.WEB) {
     config.output
       .path(path)
-      .filename(getAssetPath(context.options, `js/[name]${context.options.filenameHashing && context.mode === 'production'  ? '.[contenthash:8]' : ''}.js`))
+      .filename(getAssetPath(context.options, `js/[name]${context.options.filenameHashing && context.mode === 'production' ? '.[contenthash:8]' : ''}.js`))
       .publicPath(context.options.publicPath)
       .set('hashFunction', 'xxhash64')
       .set('clean', context.options.clean);
@@ -64,5 +64,10 @@ export default (config: Config, context: IContext) => {
       .set('environment', {
         module: context.options.libraryTarget === 'module',
       });
+  }
+
+  // 构建 esm
+  if (context.options.libraryTarget === 'module') {
+    config.output.set('module', true);
   }
 };
